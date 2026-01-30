@@ -1,70 +1,100 @@
-# Getting Started with Create React App
+Synchronized Text Highlighting with Text-to-Speech (TTS):
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Project Overview:
 
-## Available Scripts
+This project is a React-based frontend application that synchronizes Text-to-Speech (TTS)
+audio playback with real-time text highlighting. As the text is spoken aloud, the
+corresponding word or sentence is highlighted in the user interface.
 
-In the project directory, you can run:
+The application is designed to improve content comprehension for users with low literacy
+or visual impairments and is suitable for rural knowledge dissemination platforms such as
+Vikaspedia.
 
-### `npm start`
+ Features:
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+- Text-to-Speech using browser-native Web Speech API
+- Real-time synchronized text highlighting
+- Play, Pause, Resume, and Stop controls
+- Adjustable speech rate
+- Multiple Indian language support
+- Clean and responsive UI using Material UI (MUI)
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
 
-### `npm test`
+Supported Languages:
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+(Subject to browser voice availability)
 
-### `npm run build`
+- English (en-IN)
+- Hindi (hi-IN)
+- Tamil (ta-IN)
+- Telugu (te-IN)
+- Gujarati (gu-IN)
+- Marathi (mr-IN)
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+If a selected language voice (such as Telugu, Gujarati or Marathi) is not available in
+the browser, the application gracefully falls back to an available English voice to
+ensure uninterrupted Text-to-Speech playback.
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+English uses native `onboundary` word events for accurate highlighting.  
+Indian languages use timing-based word highlighting due to Web Speech API limitations.
 
-### `npm run eject`
+ Technology Stack:
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+- React (Hooks-based)
+- Material UI (MUI)
+- Web Speech API
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+Setups: 
+ 
+ Setup and Installations:
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+1. Install Node.js
+Download LTS version: https://nodejs.org
+Install Node.js.
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+Check installation:
+node -v
+npm -v
 
-## Learn More
+2. Install VS Code
+open your project folder in VS Code.
+Optional extensions:
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+ES7+ React/Redux/React-Native snippets
+Prettier
+Material UI Snippets
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+3. Clone the Project
+Make sure Git is installed:
+git --version
+Clone repository:
+git clone <your-github-repo-url>
+cd tts-text-highlighter
 
-### Code Splitting
+4. Install Dependencies
+npm install
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+5. Run the Project
+npm start
 
-### Analyzing the Bundle Size
+Opens in browser: http://localhost:3000
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+Test TTS playback and text highlighting.
 
-### Making a Progressive Web App
+Browser Compatibility:
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+The application has been tested on the following browser
+- Google Chrome 
+- Microsoft Edges
+- Opera 
+- Mozilla Firefox (limited Web Speech API support)
+- Safari (macOS / iOS only)
 
-### Advanced Configuration
+Note: Safari is not supported on Windows.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+ Known Limitations:
 
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+- Timing-based word highlighting is approximate 
+- Voice availability depends on browser and operating system 
+- Firefox has limited support for the Web Speech API
