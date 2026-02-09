@@ -1,223 +1,150 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Button, Select, MenuItem, Slider, TextField } from "@mui/material";
 
 const TTSPlayer = () => {
-  const [isPlaying, setIsPlaying] = useState(false);
+  const [text, setText] = useState("");
+  const [language, setLanguage] = useState("en-IN");
   const [rate, setRate] = useState(1);
   const [voices, setVoices] = useState([]);
   const [highlightIndex, setHighlightIndex] = useState(null);
-  const [highlightMode, setHighlightMode] = useState("word");
-  const [text, setText] = useState("");
-  const [language, setLanguage] = useState("en-IN");
+  const [isPlaying, setIsPlaying] = useState(false);
 
   const utteranceRef = useRef(null);
-  const intervalRef = useRef(null);
+  const wordsRef = useRef([]);
 
-  // For highlight
-  const wordIndexRef = useRef(0);
-  const isPausedRef = useRef(false);
+  const boundarySupportedLangs = ["en-IN", "hi-IN", "te-IN", "ma-IN", "gu-IN", "ta-IN"];
 
+  /* Load voices */
   useEffect(() => {
     const loadVoices = () => {
-      setVoices(window.speechSynthesis.getVoices());
+      const v = window.speechSynthesis.getVoices();
+      if (v.length) setVoices(v);
     };
     loadVoices();
     window.speechSynthesis.onvoiceschanged = loadVoices;
   }, []);
 
-  const isEnglish = language.startsWith("en");
-  const isSimulatedHighlightLang =
-    language === "hi-IN" ||
-    language === "te-IN" ||
-    language === "ta-IN" ||
-    language === "gu-IN" ||
-    language === "mr-IN";
-
-  const clearTimer = () => {
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
-    }
-  };
-
   const speakText = () => {
     if (!text.trim()) return;
 
     window.speechSynthesis.cancel();
-    clearTimer();
     setHighlightIndex(null);
 
+    wordsRef.current = text.trim().split(/\s+/);
+
     const utterance = new SpeechSynthesisUtterance(text);
+ 
+
     utterance.lang = language;
-    utterance.rate = rate;
+    utterance.rate = rate * 0.85;
 
-    let voice = voices.find((v) => v.lang === language);
-    if (!voice) {
-      voice = voices.find((v) => v.lang.startsWith("en"));
-      utterance.lang = "en-IN";
-    }
-    if (voice) utterance.voice = voice;
+    const selectedVoice =
+      voices.find(v => v.lang === language) ||
+      voices.find(v => v.lang.startsWith("en"));
 
-    /* 🔹 ENGLISH: native word boundary */
-    utterance.onboundary = (event) => {
-      if (isEnglish && event.name === "word") {
-        setHighlightMode("word");
+    if (selectedVoice) utterance.voice = selectedVoice;
 
-        const words = text.split(" ");
-        let count = 0;
-        for (let i = 0; i < words.length; i++) {
-          count += words[i].length + 1;
-          if (event.charIndex < count) {
+    /* WORD HIGHLIGHT  */
+    if (boundarySupportedLangs.includes(language)) {
+      utterance.onboundary = (e) => {
+        if (e.name !== "word") return;
+
+        let charCount = 0;
+        for (let i = 0; i < wordsRef.current.length; i++) {
+          charCount += wordsRef.current[i].length + 1;
+          if (e.charIndex < charCount) {
             setHighlightIndex(i);
             break;
           }
         }
+      };
+    }
+
+    /* SENTENCE HIGHLIGHT */
+    utterance.onstart = () => {
+      setIsPlaying(true);
+      if (!boundarySupportedLangs.includes(language)) {
+        setHighlightIndex(0);
       }
     };
 
     utterance.onend = () => {
-      clearTimer();
       setHighlightIndex(null);
       setIsPlaying(false);
     };
 
-    /* word highlight */
-    if (isSimulatedHighlightLang) {
-      const words = text.split(" ");
-      setHighlightMode("word");
-
-      wordIndexRef.current = 0;
-      isPausedRef.current = false;
-
-      // Rough timing estimate: ~60ms per character
-      const totalDuration = (text.length * 60) / rate;
-      const intervalTime = totalDuration / words.length;
-
-      intervalRef.current = setInterval(() => {
-        if (isPausedRef.current) return;
-
-        setHighlightIndex(wordIndexRef.current);
-        wordIndexRef.current++;
-
-        if (wordIndexRef.current >= words.length) {
-          clearTimer();
-        }
-      }, intervalTime);
-    }
-
-    /*  */
-    if (!isEnglish && !isSimulatedHighlightLang) {
-      setHighlightMode("sentence");
-      setHighlightIndex(0);
-    }
-
     utteranceRef.current = utterance;
     window.speechSynthesis.speak(utterance);
-    setIsPlaying(true);
   };
 
-  const handlePause = () => {
-    window.speechSynthesis.pause();
-    isPausedRef.current = true;
-    setIsPlaying(false);
-  };
-
-  const handleResume = () => {
-    window.speechSynthesis.resume();
-    isPausedRef.current = false;
-    setIsPlaying(true);
-  };
-
-  const handleStop = () => {
+  const pause = () => window.speechSynthesis.pause();
+  const resume = () => window.speechSynthesis.resume();
+  const stop = () => {
     window.speechSynthesis.cancel();
-    clearTimer();
-    wordIndexRef.current = 0;
-    isPausedRef.current = false;
     setHighlightIndex(null);
     setIsPlaying(false);
   };
 
   return (
     <div style={{ padding: 20 }}>
-      <h2>Vikaspedia Reader</h2>
+      <h2>Vikaspedia TTS Reader</h2>
 
       <TextField
-        label="Enter text"
         fullWidth
         multiline
+        rows={4}
+        label="Enter text"
         value={text}
         onChange={(e) => setText(e.target.value)}
-        style={{ marginBottom: 20 }}
       />
 
-      {/* Highlighted Text */}
-      <div style={{ marginBottom: 20, lineHeight: "2em" }}>
-        {highlightMode === "word"
-          ? text.split(" ").map((word, idx) => (
+      {/* Highlight Area */}
+      <div style={{ margin: "20px 0", lineHeight: "2em" }}>
+        {boundarySupportedLangs.includes(language)
+          ? wordsRef.current.map((w, i) => (
               <span
-                key={idx}
+                key={i}
                 style={{
-                  backgroundColor:
-                    highlightIndex === idx ? "yellow" : "transparent",
-                  padding: "2px 4px",
-                  borderRadius: "4px",
-                  marginRight: "5px",
+                  background: highlightIndex === i ? "yellow" : "transparent",
+                  marginRight: 6
                 }}
               >
-                {word}
+                {w}
               </span>
             ))
           : (
-            <span
-              style={{
-                backgroundColor:
-                  highlightIndex !== null ? "yellow" : "transparent",
-                padding: "4px",
-              }}
-            >
+            <span style={{ background: highlightIndex !== null ? "yellow" : "transparent" }}>
               {text}
             </span>
           )}
       </div>
 
-      {/* Language */}
-      <Select
-        value={language}
-        onChange={(e) => setLanguage(e.target.value)}
-        style={{ minWidth: 200 }}
-      >
+      {/* Language Dropdown */}
+      <Select value={language} onChange={e => setLanguage(e.target.value)}>
         <MenuItem value="en-IN">English</MenuItem>
         <MenuItem value="hi-IN">Hindi</MenuItem>
-        <MenuItem value="te-IN">Telugu</MenuItem>
         <MenuItem value="ta-IN">Tamil</MenuItem>
-        <MenuItem value="gu-IN">Gujarati</MenuItem>
+        <MenuItem value="te-IN">Telugu</MenuItem>
         <MenuItem value="mr-IN">Marathi</MenuItem>
+        <MenuItem value="gu-IN">Gujarati</MenuItem>
       </Select>
 
-      {/* Controls */}
       <div style={{ marginTop: 20 }}>
-        <Button onClick={speakText} disabled={isPlaying}>Play</Button>
-        <Button onClick={handlePause}>Pause</Button>
-        <Button onClick={handleResume}>Resume</Button>
-        <Button onClick={handleStop}>Stop</Button>
+        <Button onClick={speakText}>Play</Button>
+        <Button onClick={pause}>Pause</Button>
+        <Button onClick={resume}>Resume</Button>
+        <Button onClick={stop}>Stop</Button>
       </div>
 
-      {/* Rate */}
-      <div style={{ marginTop: 20 }}>
-        <p>Speech Rate</p>
-        <Slider
-          min={0.5}
-          max={2}
-          step={0.1}
-          value={rate}
-          onChange={(e, val) => setRate(val)}
-        />
-      </div>
+      <Slider
+        min={0.6}
+        max={1.4}
+        step={0.1}
+        value={rate}
+        onChange={(e, v) => setRate(v)}
+      />
     </div>
   );
 };
 
-export default TTSPlayer;            
-
-
-
+export default TTSPlayer;
